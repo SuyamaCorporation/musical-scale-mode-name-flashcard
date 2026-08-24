@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>音楽スケール モード名 フラッシュカード</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+  body { font-family: 'Noto Sans JP', sans-serif; }
+  .card-scene { perspective: 1000px; }
+  .card-inner { position: relative; width: 100%; height: 320px; transition: transform 0.6s; transform-style: preserve-3d; }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; }
+  .card-back { transform: rotateY(180deg); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin: 2px; }
+  .dot-w { background: #fef9c3; border: 1px solid #ca8a04; }
+  .dot-h { background: #fca5a5; border: 1px solid #dc2626; }
+</style>
+</head>
+<body class="bg-indigo-50 min-h-screen">
+<header class="bg-indigo-700 text-white py-5 px-4 shadow-lg">
+  <div class="max-w-lg mx-auto">
+    <h1 class="text-2xl font-bold">🎵 音楽モード フラッシュカード</h1>
+    <p class="text-indigo-200 text-sm mt-1">7つのチャーチモードを完全マスター</p>
+  </div>
+</header>
+
+<main class="max-w-lg mx-auto px-4 py-6">
+  <!-- スコア -->
+  <div class="flex justify-center gap-6 mb-5">
+    <div class="bg-green-100 text-green-800 px-5 py-2 rounded-xl text-center">
+      <div class="text-2xl font-bold" id="correct-count">0</div>
+      <div class="text-xs">正解</div>
+    </div>
+    <div class="bg-red-100 text-red-800 px-5 py-2 rounded-xl text-center">
+      <div class="text-2xl font-bold" id="incorrect-count">0</div>
+      <div class="text-xs">不正解</div>
+    </div>
+    <div class="bg-indigo-100 text-indigo-800 px-5 py-2 rounded-xl text-center">
+      <div class="text-2xl font-bold" id="progress-count">1/7</div>
+      <div class="text-xs">進捗</div>
+    </div>
+  </div>
+
+  <!-- カード -->
+  <div class="card-scene mb-4" role="button" aria-label="カードをクリックして裏返す" tabindex="0" onclick="flipCard()" onkeydown="if(event.key==='Enter'||event.key===' ')flipCard()">
+    <div class="card-inner" id="card-inner">
+      <!-- 表 -->
+      <div class="card-face bg-indigo-600 text-white shadow-xl">
+        <div class="text-xs uppercase tracking-widest text-indigo-300 mb-3">モード名</div>
+        <div class="text-5xl font-bold mb-3" id="card-front-name">Ionian</div>
+        <div class="text-xl text-indigo-200" id="card-front-jp">イオニアン</div>
+        <div class="mt-6 text-indigo-300 text-sm">クリックして裏返す ↓</div>
+      </div>
+      <!-- 裏 -->
+      <div class="card-face card-back bg-white shadow-xl text-left">
+        <div class="w-full">
+          <div class="mb-3">
+            <span class="text-xs text-gray-400 uppercase tracking-wide">音程パターン</span>
+            <div class="text-2xl font-bold font-mono mt-1 text-indigo-700" id="card-interval"></div>
+          </div>
+          <div class="grid grid-cols-1 gap-3">
+            <div class="bg-yellow-50 rounded-lg p-3">
+              <span class="text-xs text-yellow-600 font-bold">特徴・感じ</span>
+              <p class="text-sm text-gray-700 mt-1" id="card-feel"></p>
+            </div>
+            <div class="bg-blue-50 rounded-lg p-3">
+              <span class="text-xs text-blue-600 font-bold">例示キー</span>
+              <p class="text-sm text-gray-700 mt-1" id="card-key"></p>
+            </div>
+            <div class="bg-purple-50 rounded-lg p-3">
+              <span class="text-xs text-purple-600 font-bold">代表曲</span>
+              <p class="text-sm text-gray-700 mt-1" id="card-songs"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ボタン -->
+  <div class="flex gap-3 mb-4" id="answer-btns" style="display:none!important">
+    <button onclick="answer(false)" class="flex-1 bg-red-100 text-red-700 py-3 rounded-xl font-bold hover:bg-red-200 transition">✗ 不正解</button>
+    <button onclick="answer(true)" class="flex-1 bg-green-100 text-green-700 py-3 rounded-xl font-bold hover:bg-green-200 transition">✓ 正解</button>
+  </div>
+
+  <div class="flex gap-3">
+    <button onclick="prevCard()" class="flex-1 bg-white border border-gray-200 text-gray-600 py-3 rounded-xl hover:bg-gray-50 transition">← 前へ</button>
+    <button onclick="shuffleCards()" class="flex-1 bg-indigo-600 text-white py-3 rounded-xl hover:bg-indigo-700 transition font-bold">🔀 シャッフル</button>
+    <button onclick="nextCard()" class="flex-1 bg-white border border-gray-200 text-gray-600 py-3 rounded-xl hover:bg-gray-50 transition">次へ →</button>
+  </div>
+
+  <button onclick="resetScore()" class="mt-3 w-full bg-white border border-gray-200 text-gray-500 py-2 rounded-xl text-sm hover:bg-gray-50 transition">スコアリセット</button>
+
+  <!-- モード一覧 -->
+  <div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-indigo-100 px-4 py-2 font-bold text-indigo-800 text-sm">全モード一覧</div>
+    <div id="mode-list" class="p-3 space-y-1"></div>
+  </div>
+</main>
+
+<script>
+const STORAGE_KEY = 'musical-scale-mode-name-flashcard';
+
+const modes = [
+  {
+    name: 'Ionian', jp: 'イオニアン',
+    interval: 'W-W-H-W-W-W-H',
+    feel: '明るく安定感がある。最も馴染みある「長音階（メジャースケール）」と同じ。幸福・喜び・明るさを表現。',
+    key: 'C Ionian（ドレミファソラシド）',
+    songs: 'Happy Birthday, Joy to the World, 崖の上のポニョ',
+    degree: 1, color: 'indigo',
+  },
+  {
+    name: 'Dorian', jp: 'ドリアン',
+    interval: 'W-H-W-W-W-H-W',
+    feel: '暗いが希望がある。マイナーだがナチュラル6度が明るさを加える。ジャズ・ブルース・ロックで多用。',
+    key: 'D Dorian（レミファソラシドレ）',
+    songs: 'Scarborough Fair, So What (Miles Davis), 愛のメモリー',
+    degree: 2, color: 'blue',
+  },
+  {
+    name: 'Phrygian', jp: 'フリジアン',
+    interval: 'H-W-W-W-H-W-W',
+    feel: 'エキゾチックで暗い。♭2度が特徴的なスペイン・フラメンコ風の響き。緊張感・神秘感。',
+    key: 'E Phrygian（ミファソラシドレミ）',
+    songs: 'White Zombie - More Human Than Human, フラメンコ曲全般',
+    degree: 3, color: 'red',
+  },
+  {
+    name: 'Lydian', jp: 'リディアン',
+    interval: 'W-W-W-H-W-W-H',
+    feel: '浮遊感・幻想的。♯4度（増4度）がメジャースケールより明るく夢幻的な雰囲気をつくる。映画音楽で多用。',
+    key: 'F Lydian（ファソラシドレミファ）',
+    songs: 'The Simpsons Theme, Flying (Beatles), ジブリ曲の多数',
+    degree: 4, color: 'yellow',
+  },
+  {
+    name: 'Mixolydian', jp: 'ミクソリディアン',
+    interval: 'W-W-H-W-W-H-W',
+    feel: 'メジャーだが♭7度が少し暗さを加える。ロック・ブルースで頻用。開放感と少しの渋さ。',
+    key: 'G Mixolydian（ソラシドレミファソ）',
+    songs: 'Norwegian Wood (Beatles), Sweet Home Alabama, 津軽じょんがら節',
+    degree: 5, color: 'orange',
+  },
+  {
+    name: 'Aeolian', jp: 'エオリアン',
+    interval: 'W-H-W-W-H-W-W',
+    feel: '自然短音階（ナチュラルマイナー）と同じ。哀愁・悲しみ・内省。ポピュラー音楽で最もよく使われるマイナーモード。',
+    key: 'A Aeolian（ラシドレミファソラ）',
+    songs: 'Stairway to Heaven, Für Elise, 夜に駆ける',
+    degree: 6, color: 'gray',
+  },
+  {
+    name: 'Locrian', jp: 'ロクリアン',
+    interval: 'H-W-W-H-W-W-W',
+    feel: '最も不安定で緊張感が高い。♭2・♭5（減5度）が特徴。実用されにくいが金属系・前衛音楽に登場。',
+    key: 'B Locrian（シドレミファソラシ）',
+    songs: 'Half-Diminished chords, Metallica の一部楽曲',
+    degree: 7, color: 'purple',
+  },
+];
+
+let currentIndex = 0;
+let order = [...Array(modes.length).keys()];
+let isFlipped = false;
+let correct = 0, incorrect = 0;
+
+function loadScore() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    const d = JSON.parse(saved);
+    correct = d.correct || 0;
+    incorrect = d.incorrect || 0;
+  }
+  updateScoreDisplay();
+}
+
+function saveScore() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ correct, incorrect }));
+}
+
+function updateScoreDisplay() {
+  document.getElementById('correct-count').textContent = correct;
+  document.getElementById('incorrect-count').textContent = incorrect;
+  document.getElementById('progress-count').textContent = `${currentIndex + 1}/${modes.length}`;
+}
+
+function renderCard() {
+  const mode = modes[order[currentIndex]];
+  document.getElementById('card-front-name').textContent = mode.name;
+  document.getElementById('card-front-jp').textContent = mode.jp;
+  document.getElementById('card-interval').textContent = mode.interval;
+  document.getElementById('card-feel').textContent = mode.feel;
+  document.getElementById('card-key').textContent = mode.key;
+  document.getElementById('card-songs').textContent = mode.songs;
+  // Render interval visually
+  updateScoreDisplay();
+}
+
+function flipCard() {
+  const inner = document.getElementById('card-inner');
+  isFlipped = !isFlipped;
+  inner.classList.toggle('flipped', isFlipped);
+  const btns = document.getElementById('answer-btns');
+  btns.style.display = isFlipped ? 'flex' : 'none';
+}
+
+function answer(isCorrect) {
+  if (isCorrect) correct++; else incorrect++;
+  saveScore();
+  updateScoreDisplay();
+  nextCard();
+}
+
+function nextCard() {
+  currentIndex = (currentIndex + 1) % modes.length;
+  isFlipped = false;
+  document.getElementById('card-inner').classList.remove('flipped');
+  document.getElementById('answer-btns').style.display = 'none';
+  renderCard();
+}
+
+function prevCard() {
+  currentIndex = (currentIndex - 1 + modes.length) % modes.length;
+  isFlipped = false;
+  document.getElementById('card-inner').classList.remove('flipped');
+  document.getElementById('answer-btns').style.display = 'none';
+  renderCard();
+}
+
+function shuffleCards() {
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  currentIndex = 0;
+  isFlipped = false;
+  document.getElementById('card-inner').classList.remove('flipped');
+  document.getElementById('answer-btns').style.display = 'none';
+  renderCard();
+}
+
+function resetScore() {
+  correct = 0; incorrect = 0;
+  saveScore();
+  updateScoreDisplay();
+}
+
+// Mode list
+const modeList = document.getElementById('mode-list');
+modes.forEach((m, i) => {
+  const steps = m.interval.split('-');
+  const dots = steps.map(s => `<span class="dot ${s === 'W' ? 'dot-w' : 'dot-h'}" title="${s === 'W' ? '全音' : '半音'}"></span>`).join('');
+  modeList.innerHTML += `
+    <div class="flex items-center gap-3 py-1 px-2 rounded-lg hover:bg-gray-50 text-sm">
+      <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">${m.degree}</span>
+      <span class="font-bold w-24">${m.name}</span>
+      <span class="text-gray-500 text-xs font-mono">${m.interval}</span>
+    </div>
+  `;
+});
+
+loadScore();
+renderCard();
+</script>
+</body>
+</html>
